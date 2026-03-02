@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neoclassical Cost–Technology Evolution Model</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design Tokens — Dark (default) ── */
+    :root {
+      --bg:        #07080f;
+      --surface:   #0f111c;
+      --surface2:  #171929;
+      --surface3:  #1e2235;
+      --border:    rgba(255,255,255,.07);
+      --border-hi: rgba(255,255,255,.14);
+      --purple:    #7c3aed;
+      --purple-lt: #a78bfa;
+      --blue-lt:   #60a5fa;
+      --cyan-lt:   #67e8f9;
+      --green-lt:  #6ee7b7;
+      --amber:     #d97706;
+      --amber-lt:  #fcd34d;
+      --red-lt:    #fca5a5;
+      --orange-lt: #fdba74;
+      --text:      #f1f5f9;
+      --muted:     #94a3b8;
+      --dim:       #3f4a5c;
+      --r:         16px;
+      --r-sm:      8px;
+      --ease:      cubic-bezier(.4,0,.2,1);
+      /* chart grid / tick colors (used by JS) */
+      --chart-grid:  rgba(255,255,255,.035);
+      --chart-tick:  #3f4a5c;
+      --chart-border:rgba(255,255,255,.05);
+      --tooltip-bg:  rgba(10,12,22,.96);
+      --tooltip-title:#e2e8f0;
+      --tooltip-body: #94a3b8;
+    }
+
+    /* ── Light mode overrides ── */
+    html.light {
+      --bg:        #f4f5f9;
+      --surface:   #ffffff;
+      --surface2:  #eef0f6;
+      --surface3:  #e4e7f0;
+      --border:    rgba(0,0,0,.08);
+      --border-hi: rgba(0,0,0,.15);
+      --purple-lt: #6d28d9;
+      --blue-lt:   #1d4ed8;
+      --cyan-lt:   #0369a1;
+      --green-lt:  #047857;
+      --amber-lt:  #92400e;
+      --red-lt:    #b91c1c;
+      --orange-lt: #c2410c;
+      --text:      #0f172a;
+      --muted:     #475569;
+      --dim:       #94a3b8;
+      --chart-grid:  rgba(0,0,0,.06);
+      --chart-tick:  #94a3b8;
+      --chart-border:rgba(0,0,0,.08);
+      --tooltip-bg:  rgba(255,255,255,.98);
+      --tooltip-title:#0f172a;
+      --tooltip-body: #475569;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 90% 55% at 15% -5%, rgba(124,58,237,.13) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 85% 5%,  rgba(37,99,235,.10) 0%, transparent 55%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      transition: background .3s var(--ease), color .3s var(--ease);
+    }
+    html.light body {
+      background-image:
+        radial-gradient(ellipse 90% 55% at 15% -5%, rgba(124,58,237,.06) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 85% 5%,  rgba(37,99,235,.05) 0%, transparent 55%);
+    }
+
+    /* ── Theme toggle ── */
+    .theme-toggle {
+      position: fixed; top: 1.1rem; right: 1.25rem; z-index: 100;
+      display: flex; align-items: center; gap: .5rem;
+      background: var(--surface); border: 1px solid var(--border-hi);
+      border-radius: 999px; padding: .35rem .7rem .35rem .55rem;
+      cursor: pointer; transition: border-color .2s, background .2s;
+      box-shadow: 0 2px 12px rgba(0,0,0,.25);
+    }
+    .theme-toggle:hover { border-color: var(--purple-lt); }
+    .theme-toggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .theme-toggle-label { font-size: .72rem; font-weight: 600; color: var(--muted); user-select: none; }
+
+    /* ── Header ── */
+    header {
+      padding: 3rem 2rem 2.25rem;
+      text-align: center;
+      position: relative;
+    }
+    header::after {
+      content: '';
+      position: absolute; bottom: 0; left: 8%; right: 8%; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(124,58,237,.45), rgba(96,165,250,.35), transparent);
+    }
+    .eyebrow {
+      font-size: .72rem; font-weight: 600; letter-spacing: .13em;
+      text-transform: uppercase; color: var(--purple-lt); margin-bottom: .75rem;
+    }
+    header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -.03em;
+      background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #67e8f9 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: .6rem;
+    }
+    .subtitle { font-size: .95rem; color: var(--muted); max-width: 620px; margin: 0 auto 1.4rem; }
+    .eq-row { display: flex; justify-content: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
+    .eq {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r-sm);
+      padding: .4rem .9rem; font-family: 'JetBrains Mono', monospace; font-size: .78rem; color: var(--purple-lt);
+    }
+
+    /* ── Layout ── */
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* ── Metric Cards ── */
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 1rem; margin: 2rem 0 1.5rem;
+    }
+    .metric {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 1.4rem 1.5rem;
+      position: relative; overflow: hidden;
+    }
+    .metric::before {
+      content: ''; position: absolute; inset: 0;
+      background: var(--card-grad, transparent); border-radius: inherit; pointer-events: none;
+    }
+    .metric:nth-child(1) { --card-grad: linear-gradient(135deg,rgba(124,58,237,.09),transparent 70%); }
+    .metric:nth-child(2) { --card-grad: linear-gradient(135deg,rgba(8,145,178,.09),transparent 70%); }
+    .metric:nth-child(3) { --card-grad: linear-gradient(135deg,rgba(5,150,105,.09),transparent 70%); }
+    .metric:nth-child(4) { --card-grad: linear-gradient(135deg,rgba(217,119,6,.09),transparent 70%); }
+    .metric-label { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin-bottom: .45rem; }
+    .metric-val   { font-size: 2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .metric:nth-child(1) .metric-val { color: var(--purple-lt); }
+    .metric:nth-child(2) .metric-val { color: var(--cyan-lt); }
+    .metric:nth-child(3) .metric-val { color: var(--green-lt); }
+    .metric:nth-child(4) .metric-val { color: var(--amber-lt); }
+    .metric-sub { font-size: .75rem; color: var(--muted); margin-top: .25rem; }
+    .pos { color: var(--green-lt) !important; }
+    .neg { color: var(--red-lt)  !important; }
+
+    /* ── Panel shell ── */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 1.6rem 1.75rem;
+    }
+    .panel-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.4rem;
+    }
+    .panel-title { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+    .reset-btn {
+      font-size: .78rem; padding: .35rem .9rem;
+      border: 1px solid var(--border-hi); border-radius: var(--r-sm);
+      background: transparent; color: var(--muted); cursor: pointer;
+      transition: color .2s, border-color .2s;
+    }
+    .reset-btn:hover { color: var(--text); border-color: var(--purple-lt); }
+
+    /* ── Control section ── */
+    .ctrl-section { margin-bottom: 1.6rem; }
+    .ctrl-section:last-child { margin-bottom: 0; }
+    .ctrl-section-hd {
+      display: flex; align-items: center; gap: .75rem;
+      margin-bottom: 1rem; padding-bottom: .55rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .ctrl-section-label {
+      font-size: .72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .1em; color: var(--dim);
+    }
+    .ctrl-section-tag {
+      font-size: .65rem; padding: .15rem .55rem; border-radius: 4px;
+      font-weight: 600; text-transform: uppercase; letter-spacing: .07em;
+    }
+    .tag-growth { background: rgba(167,139,250,.12); color: var(--purple-lt); border: 1px solid rgba(167,139,250,.2); }
+    .tag-cost   { background: rgba(6,182,212,.10);   color: var(--cyan-lt);   border: 1px solid rgba(6,182,212,.2); }
+
+    /* ── Individual control group ── */
+    .ctrl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 1.1rem 2rem; }
+    .ctrl-group { display: flex; flex-direction: column; gap: 0; }
+    .ctrl-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .18rem; }
+    .ctrl-name { font-size: .83rem; font-weight: 500; color: var(--text); line-height: 1.3; }
+    .ctrl-name em { font-style: italic; font-family: 'JetBrains Mono', monospace; font-size: .78rem; color: var(--purple-lt); }
+    .ctrl-right { display: flex; align-items: center; gap: .45rem; flex-shrink: 0; margin-left: .5rem; }
+
+    /* Constraint badge */
+    .constraint {
+      font-family: 'JetBrains Mono', monospace; font-size: .65rem; white-space: nowrap;
+      padding: .12rem .42rem; border-radius: 4px;
+      background: rgba(252,211,77,.07); color: var(--amber-lt);
+      border: 1px solid rgba(252,211,77,.2);
+    }
+    .constraint.strict { background: rgba(252,186,116,.07); color: var(--orange-lt); border-color: rgba(252,186,116,.2); }
+    .constraint.soft   { background: rgba(110,231,183,.07); color: var(--green-lt);  border-color: rgba(110,231,183,.2); }
+
+    /* Live value */
+    .ctrl-val { font-family: 'JetBrains Mono', monospace; font-size: .82rem; font-weight: 600; color: var(--cyan-lt); }
+
+    /* Economic note */
+    .ctrl-note { font-size: .71rem; color: var(--dim); line-height: 1.45; margin-bottom: .4rem; }
+    .ctrl-note strong { color: #5a6a80; font-weight: 600; }
+
+    /* Slider */
+    input[type="range"] {
+      -webkit-appearance: none; width: 100%; height: 3px;
+      border-radius: 2px; background: var(--surface2); outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px;
+      border-radius: 50%; background: var(--purple-lt);
+      box-shadow: 0 0 0 3px rgba(167,139,250,.22); transition: box-shadow .2s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 7px rgba(167,139,250,.18); }
+    .range-ends { display: flex; justify-content: space-between; margin-top: .22rem; }
+    .range-end  { font-family: 'JetBrains Mono', monospace; font-size: .62rem; color: var(--dim); }
+
+    /* ── Timeline ── */
+    .timeline { display: flex; align-items: center; gap: 1.5rem; padding: 1.4rem 1.75rem; }
+    .play-btn {
+      width: 42px; height: 42px; border-radius: 50%; background: var(--purple);
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: .95rem; flex-shrink: 0; transition: background .2s, transform .15s;
+    }
+    .play-btn:hover { background: var(--purple-lt); transform: scale(1.08); }
+    .tl-info { flex-shrink: 0; min-width: 90px; }
+    .tl-year  { font-size: 1.65rem; font-weight: 700; line-height: 1; color: var(--purple-lt); font-variant-numeric: tabular-nums; }
+    .tl-label { font-size: .65rem; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); margin-top: 2px; }
+    .tl-wrap  { flex: 1; }
+
+    /* ── Charts ── */
+    .charts-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 1.25rem; margin-bottom: 1.5rem; }
+    @media(max-width:860px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1.6rem; }
+    .cc-title { font-size: .97rem; font-weight: 600; color: var(--text); margin-bottom: .2rem; }
+    .cc-sub   { font-size: .72rem; color: var(--muted); margin-bottom: 1.1rem; font-family: 'JetBrains Mono', monospace; }
+    .chart-wrap { position: relative; height: 280px; }
+
+    /* ── Insights ── */
+    .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .insight { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 1.5rem; }
+    .insight-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; margin-bottom: .9rem; }
+    .insight-title { font-size: .93rem; font-weight: 600; margin-bottom: .4rem; }
+    .insight-body  { font-size: .82rem; color: var(--muted); line-height: 1.65; }
+    .insight-body strong { color: var(--text); font-weight: 600; }
+
+    /* ── Examples banner ── */
+    .examples { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r); padding: 1.25rem 1.75rem; margin-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+    .ex-name { font-size: .72rem; font-weight: 600; color: var(--muted); margin-bottom: .25rem; text-transform: uppercase; letter-spacing: .07em; }
+    .ex-val  { font-size: 1.25rem; font-weight: 700; color: var(--purple-lt); }
+    .ex-desc { font-size: .73rem; color: var(--dim); margin-top: .1rem; }
+
+    /* ── Footer ── */
+    footer { border-top: 1px solid var(--border); padding: 1.4rem; text-align: center; font-size: .75rem; color: var(--dim); }
+
+    /* Spacing helpers */
+    .gap1 { height: 1rem; }
+  </style>
+</head>
+<body>
+
+<!-- Theme toggle -->
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light / dark mode">
+  <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- moon icon (shown in dark mode) -->
+    <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+  </svg>
+  <span class="theme-toggle-label" id="themeLabel">Light</span>
+</button>
+
+<header>
+  <div class="eyebrow">Neoclassical Growth Theory · TFP Dynamics · Wright's Law · Hedonic Pricing</div>
+  <h1>Cost &amp; Technology Evolution Model</h1>
+  <p class="subtitle">
+    A neoclassical model of secular cost reduction — productivity growth, learning-by-doing, and
+    quality improvement compound over time to collapse real prices.
+  </p>
+  <div class="eq-row">
+    <div class="eq">Y = A(t) · K<sup>α</sup> · L<sup>1−α</sup></div>
+    <div class="eq">A(t) = A₀ · e<sup>λt</sup></div>
+    <div class="eq">C(N) = C₀ · N<sup>−b</sup></div>
+    <div class="eq">LRAC = FC(t)/q + c₀/A(t) + d₀·q/A(t)</div>
+    <div class="eq">P*<sub>adj</sub> = P<sub>nom</sub> / Q(t)</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ── Metrics ── -->
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-label">TFP Index (A/A₀ · 100)</div>
+      <div class="metric-val" id="mTFP">100</div>
+      <div class="metric-sub" id="mTFPsub">Base year = 100</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Quality Index (Q · 100)</div>
+      <div class="metric-val" id="mQ">100</div>
+      <div class="metric-sub" id="mQsub">Base year = 100</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Nominal Cost Index</div>
+      <div class="metric-val" id="mC">100</div>
+      <div class="metric-sub" id="mCsub">vs. base year</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Quality-Adj. Cost Index</div>
+      <div class="metric-val" id="mAC">100</div>
+      <div class="metric-sub" id="mACsub">vs. base year</div>
+    </div>
+  </div>
+
+  <!-- ── Controls ── -->
+  <div class="panel" style="margin-bottom:1rem;">
+    <div class="panel-hd">
+      <div class="panel-title">Model Parameters &amp; Constraints</div>
+      <button class="reset-btn" onclick="resetParams()">Reset Defaults</button>
+    </div>
+
+    <!-- Section 1: Growth & Productivity -->
+    <div class="ctrl-section">
+      <div class="ctrl-section-hd">
+        <div class="ctrl-section-label">Growth &amp; Productivity</div>
+        <span class="ctrl-section-tag tag-growth">Dynamic parameters — drive change over time</span>
+      </div>
+      <div class="ctrl-grid">
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">TFP Growth Rate <em>(λ)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint" title="λ must be non-negative; zero = no technology progress">λ ≥ 0</span>
+              <span class="ctrl-val" id="vLambda">2.5%</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Solow residual.</strong> Advanced economies: 1–3%/yr. High-tech sectors: up to 6%/yr. λ = 0 collapses growth to capital/labor accumulation only.</div>
+          <input type="range" id="sLambda" min="0" max="0.07" step="0.001" value="0.025">
+          <div class="range-ends"><span class="range-end">0%</span><span class="range-end">7%</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Learning Rate <em>(LR)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint strict" title="Learning rate must be in (0,1); LR=1 would eliminate all cost after one doubling">0 &lt; LR &lt; 1</span>
+              <span class="ctrl-val" id="vLR">20%</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Wright's Law (1936).</strong> % cost reduction per doubling of cumulative output. Empirical: 10–35%. Solar PV ≈ 24%, Li-ion ≈ 18%, semiconductors ≈ 40%.</div>
+          <input type="range" id="sLR" min="0.02" max="0.45" step="0.01" value="0.20">
+          <div class="range-ends"><span class="range-end">2%</span><span class="range-end">45%</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Quality Growth Rate <em>(γ)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint" title="Quality cannot decline in this model; extend to allow γ < 0 for quality-degrading deflation">γ ≥ 0</span>
+              <span class="ctrl-val" id="vGamma">2.0%</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Hedonic improvement.</strong> Electronics: 3–8%/yr. Mature industries: 0–1%/yr. Determines how far nominal prices understate real welfare gains.</div>
+          <input type="range" id="sGamma" min="0" max="0.08" step="0.001" value="0.02">
+          <div class="range-ends"><span class="range-end">0%</span><span class="range-end">8%</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Capital Share <em>(α)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint strict" title="For Cobb-Douglas with CRS: 0 < α < 1 and (1-α) is labor share; both must be positive">0 &lt; α &lt; 1</span>
+              <span class="ctrl-val" id="vAlpha">0.33</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Factor income share.</strong> US empirical: 0.30–0.40 (Gollin 2002). α → 1 means capital earns all income; α → 0 means labor earns all. CRS requires α + (1−α) = 1.</div>
+          <input type="range" id="sAlpha" min="0.10" max="0.60" step="0.01" value="0.33">
+          <div class="range-ends"><span class="range-end">0.10</span><span class="range-end">0.60</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Production Growth Rate <em>(g)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint" title="Production must grow (g > 0) to traverse the learning curve; g = 0 freezes learning">g &gt; 0</span>
+              <span class="ctrl-val" id="vG">8.0%</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Output volume expansion.</strong> Determines how fast cumulative production N(t) = N₀·(1+g)ᵗ grows, setting the speed of learning-curve descent.</div>
+          <input type="range" id="sG" min="0.01" max="0.20" step="0.005" value="0.08">
+          <div class="range-ends"><span class="range-end">1%</span><span class="range-end">20%</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Fixed-Cost Decay Rate <em>(δ)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint soft" title="δ ≥ 0; δ = 0 means fixed costs never fall; δ > 0 reflects platform effects and infrastructure reuse">δ ≥ 0</span>
+              <span class="ctrl-val" id="vDelta">0.5%</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Overhead improvement.</strong> FC(t) = FC₀·e<sup>−δt</sup>. Reflects falling infrastructure, cloud, and reuse costs over time. Does not affect the variable cost floor.</div>
+          <input type="range" id="sDelta" min="0" max="0.025" step="0.001" value="0.005">
+          <div class="range-ends"><span class="range-end">0%</span><span class="range-end">2.5%</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Section 2: Cost Structure -->
+    <div class="ctrl-section">
+      <div class="ctrl-section-hd">
+        <div class="ctrl-section-label">Cost Structure &amp; Initial Conditions</div>
+        <span class="ctrl-section-tag tag-cost">Calibration parameters — set the baseline levels</span>
+      </div>
+      <div class="ctrl-grid">
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Initial TFP Level <em>(A₀)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint strict" title="TFP must be strictly positive; A₀ = 0 collapses all output to zero">A₀ &gt; 0</span>
+              <span class="ctrl-val" id="vA0">1.00</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Baseline productivity.</strong> Normalized to 1 by convention. Raising A₀ reduces absolute cost levels at t=0; the growth trajectory is unchanged. Represents initial technology endowment.</div>
+          <input type="range" id="sA0" min="0.25" max="3.0" step="0.05" value="1.0">
+          <div class="range-ends"><span class="range-end">0.25</span><span class="range-end">3.00</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Initial Fixed Costs <em>(FC₀)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint strict" title="Fixed costs must be positive; FC₀ = 0 removes economies of scale and collapses LRAC to flat">FC₀ &gt; 0</span>
+              <span class="ctrl-val" id="vFC0">2,000</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Overhead &amp; R&amp;D amortization.</strong> Creates economies of scale: LRAC declines as FC₀/q falls with volume. Higher FC₀ = steeper left arm of the U-curve and larger optimal scale q*.</div>
+          <input type="range" id="sFC0" min="100" max="10000" step="100" value="2000">
+          <div class="range-ends"><span class="range-end">100</span><span class="range-end">10k</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Variable Cost Coeff. <em>(c₀)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint strict" title="Variable cost must be positive; c₀ = 0 means no marginal cost — not physically meaningful">c₀ &gt; 0</span>
+              <span class="ctrl-val" id="vC0">50</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Base marginal cost per unit.</strong> Represents materials, labor, and energy before TFP adjustment. The LRAC floor approaches c₀/A(t) as q* → ∞. Scales down with TFP.</div>
+          <input type="range" id="sC0" min="5" max="300" step="5" value="50">
+          <div class="range-ends"><span class="range-end">5</span><span class="range-end">300</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Diseconomy Coeff. <em>(d₀)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint strict" title="d₀ > 0 is required for the LRAC to be U-shaped (d²LRAC/dq² = 2d₀/A > 0); d₀ = 0 gives monotone-decreasing LRAC with no interior minimum">d₀ &gt; 0</span>
+              <span class="ctrl-val" id="vD0">0.50</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Scale diseconomy.</strong> Drives the right arm of the U-curve via congestion, coordination costs, or capacity constraints. q* = √(FC·A/d₀) — higher d₀ means smaller optimal scale.</div>
+          <input type="range" id="sD0" min="0.05" max="3.0" step="0.05" value="0.5">
+          <div class="range-ends"><span class="range-end">0.05</span><span class="range-end">3.00</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Initial Production Stock <em>(N₀)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint strict" title="N₀ > 0; N₀ = 0 would make learning-curve cost infinite (division by zero in C₀·N^{-b})">N₀ &gt; 0</span>
+              <span class="ctrl-val" id="vN0">100</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Initial experience stock.</strong> A sector with high N₀ has already traversed much of its learning curve (mature industry). Low N₀ means steep learning gains remain ahead (nascent sector).</div>
+          <input type="range" id="sN0" min="10" max="1000" step="10" value="100">
+          <div class="range-ends"><span class="range-end">10</span><span class="range-end">1,000</span></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <span class="ctrl-name">Time Horizon <em>(T)</em></span>
+            <div class="ctrl-right">
+              <span class="constraint" title="T > 0; model is static at T = 0">T &gt; 0 yr</span>
+              <span class="ctrl-val" id="vT">60 yr</span>
+            </div>
+          </div>
+          <div class="ctrl-note"><strong>Projection horizon.</strong> Sets the x-axis length for all time-series charts and the decomposition. Year slider is clamped to [0, T]. Longer horizons reveal compounding but reduce near-term resolution.</div>
+          <input type="range" id="sT" min="10" max="100" step="5" value="60">
+          <div class="range-ends"><span class="range-end">10 yr</span><span class="range-end">100 yr</span></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /panel -->
+
+  <!-- ── Timeline ── -->
+  <div class="panel timeline" style="margin-bottom:1.25rem;">
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+    <div class="tl-info">
+      <div class="tl-year" id="tlYear">Year 0</div>
+      <div class="tl-label">Time horizon</div>
+    </div>
+    <div class="tl-wrap">
+      <input type="range" id="sYear" min="0" max="60" step="1" value="0" style="width:100%">
+    </div>
+    <div style="font-size:.75rem;color:var(--dim);flex-shrink:0;" id="tlMax">Year 60</div>
+  </div>
+
+  <!-- ── Charts ── -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="cc-title">Long-Run Average Cost Curves</div>
+      <div class="cc-sub">LRAC(q,t) = FC(t)/q + c₀/A(t) + d₀·q/A(t) &nbsp;·&nbsp; U-shape shifts down each decade</div>
+      <div class="chart-wrap"><canvas id="cLRAC"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-title">Wright's Law — Learning Curve</div>
+      <div class="cc-sub">C(N) = C₀·N⁻ᵇ &nbsp;·&nbsp; log–log linear &nbsp;·&nbsp; b = log₂(1/(1−LR))</div>
+      <div class="chart-wrap"><canvas id="cLearn"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-title">Technology &amp; Cost Indices Over Time</div>
+      <div class="cc-sub">Base year = 100 &nbsp;·&nbsp; TFP rises, quality rises, costs fall</div>
+      <div class="chart-wrap"><canvas id="cIdx"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-title">Cost-Reduction Decomposition</div>
+      <div class="cc-sub">Log-linear attribution: TFP · learning-by-doing · quality improvement</div>
+      <div class="chart-wrap"><canvas id="cDecomp"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ── Real-world benchmarks ── -->
+  <div class="examples">
+    <div>
+      <div class="ex-name">Semiconductors</div>
+      <div class="ex-val">~40%</div>
+      <div class="ex-desc">Learning rate. Cost per transistor halved every ~2 yr (Moore's Law) for 50+ yrs.</div>
+    </div>
+    <div>
+      <div class="ex-name">Solar PV</div>
+      <div class="ex-val">~24%</div>
+      <div class="ex-desc">Learning rate per doubling of capacity. &gt;99% cost fall since 1976.</div>
+    </div>
+    <div>
+      <div class="ex-name">Li-ion Batteries</div>
+      <div class="ex-val">~18%</div>
+      <div class="ex-desc">$1,200/kWh (1991) → &lt;$80/kWh (2024). TFP + learning combined.</div>
+    </div>
+    <div>
+      <div class="ex-name">Hard Disk Drives</div>
+      <div class="ex-val">~37%</div>
+      <div class="ex-desc">Annual $/GB decline for 40+ yr. One of the most consistent learning curves observed.</div>
+    </div>
+  </div>
+
+  <!-- ── Insights ── -->
+  <div class="insights-grid">
+    <div class="insight">
+      <div class="insight-icon" style="background:rgba(124,58,237,.14);color:var(--purple-lt);">⚡</div>
+      <div class="insight-title">Solow's Residual — Total Factor Productivity</div>
+      <div class="insight-body">
+        In the Cobb-Douglas production function <strong>Y = A·K<sup>α</sup>·L<sup>1−α</sup></strong>,
+        TFP (A) is Solow's residual. Cost minimisation yields <strong>LRAC ∝ 1/A(t)</strong>;
+        every percentage point of TFP growth directly lowers unit costs. Constraint: <strong>0 &lt; α &lt; 1</strong>
+        is required for CRS and positive marginal products of both factors.
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon" style="background:rgba(8,145,178,.14);color:var(--cyan-lt);">📉</div>
+      <div class="insight-title">Arrow's Learning-by-Doing &amp; Wright's Law</div>
+      <div class="insight-body">
+        Wright (1936) found <strong>each doubling of production reduces cost by LR%</strong>,
+        giving exponent <strong>b = log₂(1/(1−LR))</strong>.
+        The strict constraint <strong>0 &lt; LR &lt; 1</strong> ensures b &gt; 0 (costs fall) and
+        that costs remain positive for all N. A nascent sector (low N₀) has the most
+        learning gains still ahead of it.
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-icon" style="background:rgba(5,150,105,.14);color:var(--green-lt);">✨</div>
+      <div class="insight-title">Hedonic Pricing &amp; Quality-Adjusted Costs</div>
+      <div class="insight-body">
+        <strong>Quality-adjusted price = P<sub>nom</sub> / Q(t)</strong>.
+        The constraint <strong>γ ≥ 0</strong> reflects monotone quality progress;
+        the diseconomy constraint <strong>d₀ &gt; 0</strong> guarantees a U-shaped LRAC
+        with an interior minimum at <strong>q* = √(FC·A/d₀)</strong>,
+        which rises over time as technology expands the efficient scale.
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Neoclassical Cost–Technology Evolution Model &nbsp;·&nbsp;
+  Solow (1956) · Arrow (1962) · Wright (1936) · Nordhaus (2007)
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  MODEL PARAMETERS  (all now user-controllable)
+// ═══════════════════════════════════════════════════════════════
+let P = {
+  // Growth & productivity
+  lambda : 0.025,   // TFP annual growth rate            constraint: λ ≥ 0
+  LR     : 0.20,    // Learning rate per doubling         constraint: 0 < LR < 1
+  gamma  : 0.02,    // Quality improvement rate           constraint: γ ≥ 0
+  alpha  : 0.33,    // Capital share (Cobb-Douglas)       constraint: 0 < α < 1
+  g      : 0.08,    // Cumulative production growth rate  constraint: g > 0
+  delta  : 0.005,   // Fixed-cost annual decay            constraint: δ ≥ 0
+  // Cost structure & initial conditions
+  A0     : 1.0,     // Initial TFP level                  constraint: A₀ > 0
+  FC0    : 2000,    // Initial fixed costs                constraint: FC₀ > 0
+  c0     : 50,      // Variable cost coefficient          constraint: c₀ > 0
+  d0     : 0.5,     // Diseconomy-of-scale coefficient    constraint: d₀ > 0 (U-shape)
+  N0     : 100,     // Initial cumulative production      constraint: N₀ > 0
+  T      : 60,      // Time horizon (years)               constraint: T > 0
+};
+const DEFAULTS = { ...P };
+
+// ═══════════════════════════════════════════════════════════════
+//  PURE ECONOMIC FUNCTIONS
+// ═══════════════════════════════════════════════════════════════
+
+// TFP at year t:  A(t) = A₀·e^{λt}
+const TFP = t => P.A0 * Math.exp(P.lambda * t);
+
+// Quality index:  Q(t) = (1+γ)^t
+const quality = t => Math.pow(1 + P.gamma, t);
+
+// Fixed costs:    FC(t) = FC₀·e^{−δt}
+const FC = t => P.FC0 * Math.exp(-P.delta * t);
+
+// LRAC(q,t) = FC(t)/q + c₀/A(t) + d₀·q/A(t)
+// Derived from: TC = FC(t) + [c₀/A(t)]·q + [d₀/A(t)]·q²
+function lrac(q, t) {
+  const A = TFP(t);
+  return FC(t) / q + P.c0 / A + P.d0 * q / A;
+}
+
+// Optimal quantity (min LRAC): q* = √(FC(t)·A(t)/d₀)
+// Proof: d(LRAC)/dq = 0 ⟹ −FC(t)/q² + d₀/A(t) = 0 ⟹ q* = √(FC·A/d₀)
+const optQ = t => Math.sqrt(FC(t) * TFP(t) / P.d0);
+
+// Minimum LRAC = LRAC(q*, t) = 2√(FC·d₀/A) + c₀/A
+const minLRAC = t => lrac(optQ(t), t);
+
+// Wright's Law exponent: b = log₂(1/(1−LR))
+const bExp = () => Math.log(1 / (1 - P.LR)) / Math.log(2);
+
+// Cumulative production: N(t) = N₀·(1+g)^t
+const cumProd = t => P.N0 * Math.pow(1 + P.g, t);
+
+// Cost indices (normalised to 100 at t=0)
+const costIdx    = t => (minLRAC(t) / minLRAC(0)) * 100;
+const adjCostIdx = t => costIdx(t) / quality(t);
+
+// Log-linear decomposition of quality-adjusted cost reduction
+// Each effect in log-space: Δln C = −λt (TFP) − b·ln(1+g)·t (learning) − γt (quality)
+function decomp(t) {
+  if (t === 0) return { tfp: 0, learn: 0, qual: 0 };
+  const b      = bExp();
+  const wTFP   = P.lambda * t;
+  const wLearn = b * Math.log(1 + P.g) * t;
+  const wQual  = Math.log(1 + P.gamma) * t;
+  const total  = wTFP + wLearn + wQual || 1;
+  const totalReduction = Math.max(0, 100 - adjCostIdx(t));
+  return {
+    tfp  : totalReduction * wTFP   / total,
+    learn: totalReduction * wLearn / total,
+    qual : totalReduction * wQual  / total,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CHART FOUNDATION
+// ═══════════════════════════════════════════════════════════════
+const BASE = {
+  responsive: true, maintainAspectRatio: false, animation: { duration: 220 },
+  plugins: {
+    legend: { labels: { color:'#94a3b8', font:{ family:'Inter', size:11 }, boxWidth:11, padding:10 } },
+    tooltip: {
+      backgroundColor:'rgba(10,12,22,.96)', borderColor:'rgba(255,255,255,.09)', borderWidth:1,
+      titleColor:'#e2e8f0', bodyColor:'#94a3b8', padding:11, cornerRadius:8,
+    },
+  },
+  scales: {
+    x: { grid:{ color:'rgba(255,255,255,.035)' }, ticks:{ color:'#3f4a5c', font:{ family:'Inter', size:10 } }, border:{ color:'rgba(255,255,255,.05)' } },
+    y: { grid:{ color:'rgba(255,255,255,.035)' }, ticks:{ color:'#3f4a5c', font:{ family:'Inter', size:10 } }, border:{ color:'rgba(255,255,255,.05)' } },
+  },
+};
+const axTitle = (text) => ({ display:true, text, color:'#4b5563', font:{ size:11 } });
+const TC = ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#818cf8']; // warm→cool
+
+// ═══════════════════════════════════════════════════════════════
+//  DATA BUILDERS
+// ═══════════════════════════════════════════════════════════════
+
+function buildLRAC() {
+  // Snapshot at evenly-spaced intervals up to min(T, 50)
+  const nSnaps  = 6;
+  const tMax    = Math.min(P.T, 50);
+  const snaps   = Array.from({ length: nSnaps }, (_, i) => Math.round(i * tMax / (nSnaps - 1)));
+  const qMax    = Math.max(300, optQ(tMax) * 3);
+  const qs      = Array.from({ length: 100 }, (_, i) => 15 + (qMax - 15) * i / 99);
+  const cap     = minLRAC(0) * 3.5;
+
+  const datasets = snaps.map((t, i) => {
+    const qStar = optQ(t);
+    const idx   = qs.reduce((best, q, j) => Math.abs(q - qStar) < Math.abs(qs[best] - qStar) ? j : best, 0);
+    return {
+      label: `t = ${t} yr`,
+      data : qs.map(q => Math.min(lrac(q, t), cap)),
+      borderColor: TC[i], backgroundColor: TC[i] + '10',
+      borderWidth: 2, pointRadius: qs.map((_, j) => j === idx ? 5 : 0),
+      pointBackgroundColor: TC[i], tension: 0.35,
+    };
+  });
+  return { labels: qs.map(q => q.toFixed(0)), datasets };
+}
+
+function buildLearn() {
+  const Nmax  = cumProd(P.T);
+  const Nmin  = P.N0;
+  const Npts  = Array.from({ length: 80 }, (_, i) => Nmin * Math.pow(Nmax / Nmin, i / 79));
+  const labels = Npts.map(N => N >= 1e6 ? (N/1e6).toFixed(1)+'M' : N >= 1e3 ? (N/1e3).toFixed(0)+'k' : N.toFixed(0));
+  const b  = bExp();
+  const C0 = P.c0 * 100;
+  const tOfN = N => Math.log(Math.max(N / P.N0, 1e-9)) / Math.log(1 + P.g);
+
+  return { labels, datasets: [
+    {
+      label: `Learning only (LR=${(P.LR*100).toFixed(0)}%)`,
+      data : Npts.map(N => C0 * Math.pow(N / P.N0, -b)),
+      borderColor:'#a78bfa', backgroundColor:'rgba(167,139,250,.05)',
+      borderWidth:2, pointRadius:0, tension:0, borderDash:[5,4],
+    },
+    {
+      label: 'Learning + TFP',
+      data : Npts.map(N => { const t = tOfN(N); return C0 * Math.pow(N/P.N0,-b) / TFP(t); }),
+      borderColor:'#06b6d4', backgroundColor:'rgba(6,182,212,.05)',
+      borderWidth:2, pointRadius:0, tension:0,
+    },
+    {
+      label: 'Quality-adjusted (combined)',
+      data : Npts.map(N => { const t = tOfN(N); return C0 * Math.pow(N/P.N0,-b) / (TFP(t) * quality(t)); }),
+      borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.07)',
+      borderWidth:2.5, pointRadius:0, tension:0,
+    },
+  ]};
+}
+
+function buildIdx() {
+  const years = Array.from({ length: P.T + 1 }, (_, i) => i);
+  return { labels: years, datasets: [
+    { label:'TFP Index',            data: years.map(t => (TFP(t)/P.A0)*100), borderColor:'#a78bfa', borderWidth:2, pointRadius:0, tension:.4, fill:false },
+    { label:'Quality Index',         data: years.map(t => quality(t)*100),     borderColor:'#06b6d4', borderWidth:2, pointRadius:0, tension:.4, fill:false },
+    { label:'Nominal Cost Index',    data: years.map(t => costIdx(t)),          borderColor:'#f97316', borderWidth:2, pointRadius:0, tension:.4, fill:false },
+    { label:'Quality-Adj. Cost Idx', data: years.map(t => adjCostIdx(t)),       borderColor:'#10b981', borderWidth:2.5, pointRadius:0, tension:.4, fill:false },
+  ]};
+}
+
+function buildDecomp() {
+  const nBars = Math.min(13, Math.floor(P.T / 5) + 1);
+  const snaps = Array.from({ length: nBars }, (_, i) => Math.round(i * P.T / (nBars - 1)));
+  const tfpD=[], learnD=[], qualD=[];
+  for (const t of snaps) {
+    const { tfp, learn, qual } = decomp(t);
+    tfpD.push(+tfp.toFixed(2)); learnD.push(+learn.toFixed(2)); qualD.push(+qual.toFixed(2));
+  }
+  return { labels: snaps.map(t => `Y${t}`), datasets: [
+    { label:'TFP Growth',         data: tfpD,   backgroundColor:'rgba(167,139,250,.78)', borderColor:'#a78bfa', borderWidth:1, borderRadius:3 },
+    { label:'Learning-by-Doing',  data: learnD, backgroundColor:'rgba(6,182,212,.78)',   borderColor:'#06b6d4', borderWidth:1, borderRadius:3 },
+    { label:'Quality Improvement',data: qualD,  backgroundColor:'rgba(16,185,129,.78)',  borderColor:'#10b981', borderWidth:1, borderRadius:3 },
+  ]};
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CHART INIT
+// ═══════════════════════════════════════════════════════════════
+let C = {};
+
+function initCharts() {
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.font.family = 'Inter';
+
+  C.lrac = new Chart(document.getElementById('cLRAC'), {
+    type:'line', data: buildLRAC(),
+    options:{ ...BASE, scales:{ x:{ ...BASE.scales.x, title:axTitle('Output quantity (q)') }, y:{ ...BASE.scales.y, title:axTitle('Average cost ($)') } } },
+  });
+
+  C.learn = new Chart(document.getElementById('cLearn'), {
+    type:'line', data: buildLearn(),
+    options:{ ...BASE, scales:{
+      x:{ ...BASE.scales.x, type:'logarithmic', title:axTitle('Cumulative production N (log scale)'),
+          ticks:{ color:'#3f4a5c', callback: v => v>=1e6?(v/1e6)+'M':v>=1e3?(v/1e3)+'k':+v.toFixed(0)||'' } },
+      y:{ ...BASE.scales.y, type:'logarithmic', title:axTitle('Unit cost (log scale)'),
+          ticks:{ color:'#3f4a5c', callback: v => v.toFixed(0) } },
+    }},
+  });
+
+  C.idx = new Chart(document.getElementById('cIdx'), {
+    type:'line', data: buildIdx(),
+    options:{ ...BASE, scales:{ x:{ ...BASE.scales.x, title:axTitle('Year') }, y:{ ...BASE.scales.y, title:axTitle('Index (Year 0 = 100)') } } },
+  });
+
+  C.decomp = new Chart(document.getElementById('cDecomp'), {
+    type:'bar', data: buildDecomp(),
+    options:{ ...BASE, scales:{
+      x:{ ...BASE.scales.x, stacked:true, title:axTitle('Year') },
+      y:{ ...BASE.scales.y, stacked:true, title:axTitle('% reduction in quality-adj. cost'), max:100 },
+    }},
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  UPDATES
+// ═══════════════════════════════════════════════════════════════
+let currentYear = 0;
+
+function updateMetrics(t) {
+  const A  = TFP(t) / P.A0;  // normalised growth
+  const Q  = quality(t);
+  const CI = costIdx(t);
+  const AI = adjCostIdx(t);
+
+  document.getElementById('mTFP').textContent = (A * 100).toFixed(0);
+  const ms1 = document.getElementById('mTFPsub');
+  ms1.textContent = t === 0 ? 'Base year = 100' : `+${((A-1)*100).toFixed(1)}% above baseline`;
+  ms1.className = 'metric-sub ' + (t > 0 ? 'pos' : '');
+
+  document.getElementById('mQ').textContent = (Q * 100).toFixed(0);
+  const ms2 = document.getElementById('mQsub');
+  ms2.textContent = t === 0 ? 'Base year = 100' : `+${((Q-1)*100).toFixed(1)}% above baseline`;
+  ms2.className = 'metric-sub ' + (t > 0 ? 'pos' : '');
+
+  document.getElementById('mC').textContent = CI.toFixed(0);
+  const ms3 = document.getElementById('mCsub');
+  ms3.textContent = t === 0 ? 'Base year = 100' : `${(CI-100).toFixed(1)}% vs. base year`;
+  ms3.className = 'metric-sub ' + (CI <= 100 ? 'pos' : 'neg');
+
+  document.getElementById('mAC').textContent = AI.toFixed(0);
+  const ms4 = document.getElementById('mACsub');
+  ms4.textContent = t === 0 ? 'Base year = 100' : `${(AI-100).toFixed(1)}% vs. base year`;
+  ms4.className = 'metric-sub ' + (AI <= 100 ? 'pos' : 'neg');
+}
+
+function redrawAll() {
+  C.lrac.data  = buildLRAC();   C.lrac.update('none');
+  C.learn.data = buildLearn();  C.learn.update('none');
+  C.idx.data   = buildIdx();    C.idx.update('none');
+  C.decomp.data= buildDecomp(); C.decomp.update('none');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CONTROLS
+// ═══════════════════════════════════════════════════════════════
+function setupControls() {
+  function bind(sliderId, valId, paramKey, fmt) {
+    document.getElementById(sliderId).addEventListener('input', e => {
+      P[paramKey] = parseFloat(e.target.value);
+      document.getElementById(valId).textContent = fmt(P[paramKey]);
+      // Clamp year if T changed
+      if (paramKey === 'T') {
+        document.getElementById('sYear').max = P.T;
+        document.getElementById('tlMax').textContent = `Year ${P.T}`;
+        if (currentYear > P.T) { currentYear = P.T; document.getElementById('sYear').value = currentYear; document.getElementById('tlYear').textContent = `Year ${currentYear}`; }
+      }
+      redrawAll();
+      updateMetrics(currentYear);
+    });
+  }
+
+  bind('sLambda', 'vLambda', 'lambda', v => (v*100).toFixed(1)+'%');
+  bind('sLR',     'vLR',     'LR',     v => (v*100).toFixed(0)+'%');
+  bind('sGamma',  'vGamma',  'gamma',  v => (v*100).toFixed(1)+'%');
+  bind('sAlpha',  'vAlpha',  'alpha',  v => v.toFixed(2));
+  bind('sG',      'vG',      'g',      v => (v*100).toFixed(1)+'%');
+  bind('sDelta',  'vDelta',  'delta',  v => (v*100).toFixed(1)+'%');
+  bind('sA0',     'vA0',     'A0',     v => v.toFixed(2));
+  bind('sFC0',    'vFC0',    'FC0',    v => v >= 1000 ? (v/1000).toFixed(1)+'k' : v.toFixed(0));
+  bind('sC0',     'vC0',     'c0',     v => v.toFixed(0));
+  bind('sD0',     'vD0',     'd0',     v => v.toFixed(2));
+  bind('sN0',     'vN0',     'N0',     v => v.toFixed(0));
+  bind('sT',      'vT',      'T',      v => v.toFixed(0)+' yr');
+
+  document.getElementById('sYear').addEventListener('input', e => {
+    currentYear = parseInt(e.target.value);
+    document.getElementById('tlYear').textContent = `Year ${currentYear}`;
+    updateMetrics(currentYear);
+  });
+}
+
+function resetParams() {
+  P = { ...DEFAULTS };
+  const sliders = {
+    sLambda:['vLambda', v=>(v*100).toFixed(1)+'%', 'lambda'],
+    sLR:    ['vLR',     v=>(v*100).toFixed(0)+'%', 'LR'],
+    sGamma: ['vGamma',  v=>(v*100).toFixed(1)+'%', 'gamma'],
+    sAlpha: ['vAlpha',  v=>v.toFixed(2),            'alpha'],
+    sG:     ['vG',      v=>(v*100).toFixed(1)+'%', 'g'],
+    sDelta: ['vDelta',  v=>(v*100).toFixed(1)+'%', 'delta'],
+    sA0:    ['vA0',     v=>v.toFixed(2),            'A0'],
+    sFC0:   ['vFC0',    v=>v>=1000?(v/1000).toFixed(1)+'k':v.toFixed(0), 'FC0'],
+    sC0:    ['vC0',     v=>v.toFixed(0),            'c0'],
+    sD0:    ['vD0',     v=>v.toFixed(2),            'd0'],
+    sN0:    ['vN0',     v=>v.toFixed(0),            'N0'],
+    sT:     ['vT',      v=>v.toFixed(0)+' yr',      'T'],
+  };
+  for (const [sid, [vid, fmt, key]] of Object.entries(sliders)) {
+    document.getElementById(sid).value = P[key];
+    document.getElementById(vid).textContent = fmt(P[key]);
+  }
+  document.getElementById('sYear').max = P.T;
+  document.getElementById('tlMax').textContent = `Year ${P.T}`;
+  if (currentYear > P.T) { currentYear = 0; document.getElementById('sYear').value = 0; document.getElementById('tlYear').textContent = 'Year 0'; }
+  redrawAll();
+  updateMetrics(currentYear);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ANIMATION
+// ═══════════════════════════════════════════════════════════════
+let playing = false, raf = null, lastTs = null;
+const FPS   = 20;
+
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('playBtn').textContent = playing ? '⏸' : '▶';
+  if (playing) { if (currentYear >= P.T) currentYear = 0; lastTs = null; raf = requestAnimationFrame(step); }
+  else cancelAnimationFrame(raf);
+}
+
+function step(now) {
+  if (!playing) return;
+  if (!lastTs || now - lastTs >= 1000 / FPS) {
+    lastTs = now;
+    currentYear++;
+    if (currentYear > P.T) {
+      currentYear = P.T; playing = false;
+      document.getElementById('playBtn').textContent = '▶';
+      return;
+    }
+    document.getElementById('sYear').value = currentYear;
+    document.getElementById('tlYear').textContent = `Year ${currentYear}`;
+    updateMetrics(currentYear);
+  }
+  raf = requestAnimationFrame(step);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  THEME
+// ═══════════════════════════════════════════════════════════════
+let isDark = true;
+
+const MOON_PATH = 'M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z';
+const SUN_PATH  = 'M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M12 6a6 6 0 100 12A6 6 0 0012 6z';
+
+function getCSSVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function applyChartTheme() {
+  const grid   = getCSSVar('--chart-grid');
+  const tick   = getCSSVar('--chart-tick');
+  const border = getCSSVar('--chart-border');
+  const ttBg   = getCSSVar('--tooltip-bg');
+  const ttTitle= getCSSVar('--tooltip-title');
+  const ttBody = getCSSVar('--tooltip-body');
+  const legend = isDark ? '#94a3b8' : '#475569';
+
+  for (const chart of Object.values(C)) {
+    // Legend
+    chart.options.plugins.legend.labels.color = legend;
+    // Tooltip
+    chart.options.plugins.tooltip.backgroundColor = ttBg;
+    chart.options.plugins.tooltip.titleColor = ttTitle;
+    chart.options.plugins.tooltip.bodyColor   = ttBody;
+    chart.options.plugins.tooltip.borderColor = isDark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.09)';
+    // Axes
+    for (const ax of ['x','y','x2','y2']) {
+      if (!chart.options.scales[ax]) continue;
+      chart.options.scales[ax].grid  = { color: grid };
+      chart.options.scales[ax].border= { color: border };
+      chart.options.scales[ax].ticks = { ...chart.options.scales[ax].ticks, color: tick };
+    }
+    chart.update('none');
+  }
+}
+
+function toggleTheme() {
+  isDark = !isDark;
+  document.documentElement.classList.toggle('light', !isDark);
+
+  const icon  = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+  if (isDark) {
+    icon.innerHTML  = `<path d="${MOON_PATH}"/>`;
+    label.textContent = 'Light';
+  } else {
+    icon.innerHTML  = `<path d="${SUN_PATH}"/>`;
+    label.textContent = 'Dark';
+  }
+
+  // Re-theme charts after CSS vars have updated
+  requestAnimationFrame(applyChartTheme);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  initCharts();
+  setupControls();
+  updateMetrics(0);
+});
+</script>
+</body>
+</html>
